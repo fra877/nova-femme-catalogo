@@ -1,158 +1,278 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#6b343b"><title>Nova Femme | Catalogo</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Femme | Catalogo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--wine:#6b343b;--brown:#59433c;--sand:#f3eee7;--cream:#fbf9f6;--line:#e6ddd3}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--brown);font:15px/1.5 Arial,sans-serif}header{background:var(--sand);padding:30px 18px 22px;text-align:center;border-bottom:1px solid var(--line)}.brand{font-family:Georgia,serif;font-size:34px;letter-spacing:4px;color:var(--wine)}.tag{font-size:10px;letter-spacing:3px;margin-top:5px}.wrap{max-width:1100px;margin:auto;padding:20px 16px}.top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}.search{flex:1;min-width:190px;padding:12px;border:1px solid var(--line);border-radius:8px;background:white}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.filters button,.btn{border:1px solid var(--wine);background:white;color:var(--wine);border-radius:20px;padding:9px 14px;cursor:pointer}.filters button.active,.btn.primary{background:var(--wine);color:white}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}.photo{width:100%;aspect-ratio:3/4;background:#eee6de;display:grid;place-items:center;color:#8b776c;font-size:12px}.photo img{width:100%;height:100%;object-fit:cover}.info{padding:12px}.name{font-weight:bold}.price{color:var(--wine);font-weight:bold;margin:5px 0}.muted{color:#8a7b72;font-size:12px}.stock{display:inline-block;font-size:11px;padding:4px 8px;border-radius:20px;background:#e8f1e8;color:#315b37;margin:6px 0}.stock.out{background:#f4e7e5;color:#8a3434}.wa{display:block;text-align:center;background:var(--wine);color:white;text-decoration:none;padding:9px;border-radius:6px;margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px 10px;color:#8a7b72}.admin{margin:36px 0 10px;border-top:1px solid var(--line);padding-top:22px}.panel{background:var(--sand);padding:16px;border-radius:12px}.row{display:flex;gap:9px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px;margin:6px 0}.field input,.field select,.field textarea{padding:10px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--brown)}.field textarea{min-height:65px}.admin-list{margin-top:14px}.admin-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.small{font-size:12px}footer{text-align:center;padding:28px;color:#8a7b72;font-size:12px}@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
-</style></head>
-<body><header><div class="brand">NOVA FEMME</div><div class="tag">IL TUO STILE, LA TUA SCELTA</div><p class="muted">Catalogo articoli</p></header>
-<main class="wrap"><div class="top"><input id="search" class="search" placeholder="Cerca un articolo..."><span class="muted" id="count"></span></div><nav class="filters" id="filters"></nav><section class="grid" id="catalog"></section><div id="empty" class="empty" hidden>Nessun articolo trovato.</div>
-<section class="admin"><h2>Area gestione</h2><p class="muted">Questa versione è una demo: i dati vengono salvati solo in questo browser/dispositivo. Non pubblicarla come pannello privato online senza collegare un database e un'autenticazione sicura.</p><div class="panel"><div class="row"><label class="field">Nome articolo<input id="name" placeholder="Es. Cardigan morbido"></label><label class="field">Prezzo (€)<input id="price" type="number" min="0" step="0.01" placeholder="29.90"></label></div><div class="row"><label class="field">Categoria<select id="category"><option>Abbigliamento</option><option>Calzature</option><option>Borse</option><option>Accessori</option></select></label><label class="field">Taglie<input id="sizes" placeholder="S, M, L oppure taglia unica"></label><label class="field">Colori<input id="colors" placeholder="Beige, nero"></label></div><div class="row"><label class="field">Foto articolo<input id="photo" type="file" accept="image/*"></label><label class="field">Disponibilità<select id="available"><option value="yes">Disponibile</option><option value="no">Esaurito</option></select></label></div><label class="field">Descrizione<textarea id="description" placeholder="Dettagli facoltativi"></textarea></label><div class="row"><button class="btn primary" id="save">Aggiungi articolo</button><button class="btn" id="cancel" hidden>Annulla modifica</button></div><div id="adminList" class="admin-list"></div></div></section></main><footer>© Nova Femme</footer>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f5f2;color:#44302d;font-family:Arial,sans-serif}
+header{background:#542b35;color:white;text-align:center;padding:25px 15px}
+header h1{letter-spacing:5px;margin:0;font-size:27px}
+header p{font-size:11px;letter-spacing:2px}
+main{max-width:1000px;margin:auto;padding:18px}
+input,select,textarea,button{font:inherit;padding:12px;border:1px solid #d8c9c4;border-radius:5px;width:100%;margin:5px 0}
+button{background:#542b35;color:white;border:0;cursor:pointer}
+button.secondary{background:#8c6b70}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.filters button{width:auto}
+#products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.product{background:white;border-radius:7px;overflow:hidden}
+.product img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#eee}
+.info{padding:10px}
+.info h3{margin:4px 0;font-size:15px}
+.price{font-weight:bold;color:#743b49}
+.small{font-size:12px;color:#806d68}
+.admin{background:white;padding:16px;margin:25px 0;border-radius:8px}
+.admin h2{font-size:18px}
+.hidden{display:none}
+.actions{display:flex;gap:6px}
+.actions button{font-size:12px;padding:9px}
+@media(min-width:650px){#products{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>NOVA FEMME</h1>
+<p>ABBIGLIAMENTO · CALZATURE · BORSE · ACCESSORI</p>
+</header>
+
+<main>
+<input id="search" placeholder="Cerca un articolo..." oninput="render()">
+
+<div class="filters">
+<button onclick="setCategory('Tutti')">Tutti</button>
+<button onclick="setCategory('Abbigliamento')">Abbigliamento</button>
+<button onclick="setCategory('Calzature')">Calzature</button>
+<button onclick="setCategory('Borse')">Borse</button>
+<button onclick="setCategory('Accessori')">Accessori</button>
+</div>
+
+<div id="status" class="small">Caricamento catalogo...</div>
+<div id="products"></div>
+
+<section class="admin">
+<h2>Area riservata – Nova Femme</h2>
+
+<div id="login">
+<p class="small">Accedi per gestire i tuoi articoli.</p>
+<input id="email" type="email" placeholder="Email amministratore">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Accedi</button>
+</div>
+
+<div id="panel" class="hidden">
+<p>Accesso effettuato.</p>
+<button class="secondary" onclick="logout()">Esci</button>
+<hr>
+<h2 id="formTitle">Aggiungi un articolo</h2>
+<input id="name" placeholder="Nome articolo">
+<input id="price" type="number" step="0.01" placeholder="Prezzo in euro">
+<select id="category">
+<option>Abbigliamento</option>
+<option>Calzature</option>
+<option>Borse</option>
+<option>Accessori</option>
+</select>
+<input id="sizes" placeholder="Taglie (es. S, M, L oppure 37, 38, 39)">
+<input id="colors" placeholder="Colori disponibili">
+<textarea id="description" placeholder="Descrizione articolo"></textarea>
+<label class="small">Foto dell'articolo</label>
+<input id="photo" type="file" accept="image/*">
+<label><input id="available" type="checkbox" checked style="width:auto"> Disponibile</label>
+<button onclick="saveProduct()">Salva articolo</button>
+<button class="secondary" onclick="resetForm()">Annulla modifica</button>
+<div id="adminStatus" class="small"></div>
+</div>
+</section>
+</main>
+
 <script>
 const SUPABASE_URL='https://yywrnnxfsxcvxkldskcl.supabase.co';
 const SUPABASE_KEY='sb_publishable_VRrrcxJEUEspmxUJ2-vXpA_BEslcLaG';
-const WA='393793715568';
-let items=[],category='Tutti',editing=null;
-const $=id=>document.getElementById(id);
-const cats=['Tutti','Abbigliamento','Calzature','Borse','Accessori'];
 
-async function saveStore(){
-  await loadProducts();
-}
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let items=[];
+let category='Tutti';
+let editing=null;
+
 async function loadProducts(){
-  const response=await fetch(`${SUPABASE_URL}/rest/v1/prodotti?select=*`,{
-    headers:{
-      apikey:SUPABASE_KEY,
-      Authorization:`Bearer ${SUPABASE_KEY}`
-    }
-  });
-  if(!response.ok){
-    alert('Errore nel caricamento degli articoli.');
-    return;
+ const {data,error}=await db.from('prodotti')
+ .select('*').order('id',{ascending:false});
+ if(error){
+  document.getElementById('status').textContent='Errore nel caricamento: '+error.message;
+  return;
+ }
+ items=data||[];
+ render();
+}
+
+function setCategory(value){
+ category=value;
+ render();
+}
+
+function render(){
+ const term=document.getElementById('search').value.toLowerCase();
+ const filtered=items.filter(p=>
+ (category==='Tutti'||p.category===category)&&
+ (p.name||'').toLowerCase().includes(term)&&p.available
+ );
+ document.getElementById('status').textContent=
+ filtered.length+' articoli disponibili';
+ document.getElementById('products').innerHTML=filtered.map(p=>`
+ <article class="product">
+ ${p.photo?`<img src="${escapeAttr(p.photo)}" alt="">`:
+ `<div style="aspect-ratio:3/4;background:#eee"></div>`}
+ <div class="info">
+ <h3>${escapeHtml(p.name)}</h3>
+ <div class="price">€ ${Number(p.price).toFixed(2)}</div>
+ <div class="small">${escapeHtml(p.category||'')}</div>
+ <div class="small">${escapeHtml(p.sizes||'')}</div>
+ <div class="small">${escapeHtml(p.colors||'')}</div>
+ <p class="small">${escapeHtml(p.description||'')}</p>
+ </div></article>`).join('');
+}
+
+function escapeHtml(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function escapeAttr(value){return escapeHtml(value);}
+
+async function login(){
+ const {error}=await db.auth.signInWithPassword({
+  email:document.getElementById('email').value,
+  password:document.getElementById('password').value
+ });
+ if(error){alert('Accesso non riuscito: '+error.message);return;}
+ updateLogin();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ updateLogin();
+}
+
+async function updateLogin(){
+ const {data}=await db.auth.getSession();
+ const logged=!!data.session;
+ document.getElementById('login').classList.toggle('hidden',logged);
+ document.getElementById('panel').classList.toggle('hidden',!logged);
+}
+
+function resetForm(){
+ editing=null;
+ ['name','price','sizes','colors','description'].forEach(id=>
+ document.getElementById(id).value=''
+ );
+ document.getElementById('photo').value='';
+ document.getElementById('available').checked=true;
+ document.getElementById('formTitle').textContent='Aggiungi un articolo';
+}
+
+async function saveProduct(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){alert('Accedi prima di salvare.');return;}
+
+ const name=document.getElementById('name').value.trim();
+ const price=Number(document.getElementById('price').value);
+ if(!name||!Number.isFinite(price)||price<0){
+  alert('Inserisci nome e prezzo validi.');return;
+ }
+
+ let photoUrl=editing?.photo||null;
+ const file=document.getElementById('photo').files[0];
+
+ if(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+  const {error:uploadError}=await db.storage.from('prodotti')
+   .upload(path,file,{upsert:true});
+  if(uploadError){
+   document.getElementById('adminStatus').textContent=
+    'Errore foto: '+uploadError.message;
+   return;
   }
-  const data=await response.json();
-  items=data.map(x=>({
-    id:x.id,
-    name:x.nome,
-    category:x.categoria,
-    price:x.prezzo,
-    description:x.descrizione||'',
-    sizes:x.scatola||'',
-    colors:x.colore||'',
-    photo:x['url della foto']||'',
-    available:x.aperta!==false
-  }));
-  render();
+  const {data}=db.storage.from('prodotti').getPublicUrl(path);
+  photoUrl=data.publicUrl;
+ }
+
+ const product={
+  name,
+  price,
+  category:document.getElementById('category').value,
+  sizes:document.getElementById('sizes').value,
+  colors:document.getElementById('colors').value,
+  description:document.getElementById('description').value,
+  available:document.getElementById('available').checked,
+  photo:photoUrl
+ };
+
+ let result;
+ if(editing){
+  result=await db.from('prodotti').update(product).eq('id',editing.id);
+ }else{
+  result=await db.from('prodotti').insert(product);
+ }
+
+ if(result.error){
+  document.getElementById('adminStatus').textContent=
+   'Errore: '+result.error.message;
+  return;
+ }
+ document.getElementById('adminStatus').textContent='Articolo salvato!';
+ resetForm();
+ await loadProducts();
+ await loadAdminProducts();
 }
 
-function render(){ $('filters').innerHTML=cats.map(c=>`<button class="${category===c?'active':''}" data-cat="${c}">${c}</button>`).join('');let q=$('search').value.toLowerCase();let shown=items.filter(x=>(category==='Tutti'||x.category===category)&&[x.name,x.description,x.colors,x.sizes].join(' ').toLowerCase().includes(q));$('catalog').innerHTML=shown.map(x=>`<article class="card"><div class="photo">${x.photo?`<img src="${x.photo}" alt="${esc(x.name)}">`:'Foto articolo'}</div><div class="info"><div class="name">${esc(x.name)}</div><div class="price">€ ${Number(x.price).toFixed(2)}</div><div class="muted">${esc(x.category)}${x.sizes?' · '+esc(x.sizes):''}${x.colors?' · '+esc(x.colors):''}</div><span class="stock ${x.available?'':'out'}">${x.available?'DISPONIBILE':'ESAURITO'}</span>${x.description?`<div class="muted">${esc(x.description)}</div>`:''}<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('Ciao! Vorrei informazioni su: '+x.name)}">Chiedi su WhatsApp</a></div></article>`).join('');$('empty').hidden=shown.length>0;$('count').textContent=shown.length+' articoli';$('adminList').innerHTML=items.map(x=>`<div class="admin-item"><div><b>${esc(x.name)}</b><div class="muted">€ ${Number(x.price).toFixed(2)} · ${x.available?'Disponibile':'Esaurito'}</div></div><div class="row"><button class="btn small" data-toggle="${x.id}">${x.available?'Segna esaurito':'Rendi disponibile'}</button><button class="btn small" data-edit="${x.id}">Modifica</button><button class="btn small" data-delete="${x.id}">Elimina</button></div></div>`).join('')||'<p class="muted">Ancora nessun articolo inserito.</p>'}
-$('filters').addEventListener('click',e=>{if(e.target.dataset.cat){category=e.target.dataset.cat;render()}});$('search').addEventListener('input',render);
-function clearForm(){['name','price','sizes','colors','description'].forEach(id=>$(id).value='');$('photo').value='';$('available').value='yes';editing=null;$('save').textContent='Aggiungi articolo';$('cancel').hidden=true}
-$('cancel').onclick=clearForm;
-$('save').onclick=async()=>{
-let name=$('name').value.trim();
-let price=Number($('price').value);
-if(!name||$('price').value===''||price<0){
-alert('Inserisci almeno nome e prezzo.');
-return;
+async function loadAdminProducts(){
+ const {data,error}=await db.from('prodotti').select('*').order('id',{ascending:false});
+ if(error)return;
+ const panel=document.getElementById('adminList');
+ if(!panel)return;
+ panel.innerHTML=(data||[]).map(p=>`
+ <div style="border-top:1px solid #ddd;padding:10px 0">
+ <b>${escapeHtml(p.name)}</b> – €${Number(p.price).toFixed(2)}
+ <div class="actions">
+ <button onclick="editProduct('${p.id}')">Modifica</button>
+ <button class="secondary" onclick="deleteProduct('${p.id}')">Elimina</button>
+ </div></div>`).join('');
 }
-let file=$('photo').files[0];
-const finish=async(photo)=>{
-let old=items.find(x=>x.id===editing);
-let obj={
-nome:name,
-categoria:$('category').value,
-prezzo:price,
-descrizione:$('description').value.trim(),
-scatola:$('sizes').value.trim(),
-colore:$('colors').value.trim(),
-'url della foto':photo||old?.photo||'',
-aperta:$('available').value==='yes'
-};
-try{
-let url=SUPABASE_URL+'/rest/v1/prodotti';
-let response;
-if(editing){
-response=await fetch(url+'?id=eq.'+encodeURIComponent(editing),{
-method:'PATCH',
-headers:{
-apikey:SUPABASE_KEY,
-Authorization:'Bearer '+SUPABASE_KEY,
-'Content-Type':'application/json',
-Prefer:'return=minimal'
-},
-body:JSON.stringify(obj)
-});
-}else{
-response=await fetch(url,{
-method:'POST',
-headers:{
-apikey:SUPABASE_KEY,
-Authorization:'Bearer '+SUPABASE_KEY,
-'Content-Type':'application/json',
-Prefer:'return=minimal'
-},
-body:JSON.stringify(obj)
-});
-}
-if(!response.ok){
-alert('Errore nel salvataggio. Controlliamo il database.');
-return;
-}
-clearForm();
-await loadProducts();
-alert('Articolo salvato!');
-}catch(e){
-alert('Errore di connessione.');
-}
-};
-if(file){
-let r=new FileReader();
-r.onload=()=>finish(r.result);
-r.readAsDataURL(file);
-}else{
-finish('');
-}
-};
-$('adminList').addEventListener('click',async e=>{
-let id=e.target.dataset.toggle||e.target.dataset.delete||e.target.dataset.edit;
-if(!id)return;
-let x=items.find(v=>String(v.id)===String(id));
-if(!x)return;
 
-if(e.target.dataset.toggle||e.target.dataset.delete){
-if(e.target.dataset.delete&&!confirm('Eliminare questo articolo?'))return;
-let deleting=!!e.target.dataset.delete;
-let url=SUPABASE_URL+'/rest/v1/prodotti?id=eq.'+encodeURIComponent(id);
-let response=await fetch(url,{
-method:deleting?'DELETE':'PATCH',
-headers:{
-apikey:SUPABASE_KEY,
-Authorization:'Bearer '+SUPABASE_KEY,
-'Content-Type':'application/json',
-Prefer:'return=minimal'
-},
-body:deleting?undefined:JSON.stringify({aperta:!x.available})
-});
-if(!response.ok){
-alert('Operazione non riuscita.');
-return;
+async function editProduct(id){
+ const p=items.find(x=>String(x.id)===String(id));
+ if(!p){alert('Ricarica la pagina e riprova.');return;}
+ editing=p;
+ document.getElementById('name').value=p.name||'';
+ document.getElementById('price').value=p.price||'';
+ document.getElementById('category').value=p.category||'Abbigliamento';
+ document.getElementById('sizes').value=p.sizes||'';
+ document.getElementById('colors').value=p.colors||'';
+ document.getElementById('description').value=p.description||'';
+ document.getElementById('available').checked=!!p.available;
+ document.getElementById('formTitle').textContent='Modifica articolo';
+ window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
 }
-await loadProducts();
-}else{
-editing=id;
-$('name').value=x.name;
-$('price').value=x.price;
-$('category').value=x.category;
-$('sizes').value=x.sizes;
-$('colors').value=x.colors;
-$('description').value=x.description;
-$('available').value=x.available?'yes':'no';
-$('save').textContent='Salva modifiche';
-$('cancel').hidden=false;
-window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+
+async function deleteProduct(id){
+ if(!confirm('Vuoi eliminare questo articolo?'))return;
+ const {error}=await db.from('prodotti').delete().eq('id',id);
+ if(error){alert('Errore: '+error.message);return;}
+ await loadProducts();
+ await loadAdminProducts();
 }
-});
+
+db.auth.onAuthStateChange(()=>updateLogin());
+updateLogin();
 loadProducts();
-</script></body></html>
+</script>
+
+<div id="adminList" style="max-width:1000px;margin:0 auto;padding:0 18px 30px"></div>
+</body>
+</html>
+
