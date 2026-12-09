@@ -10,13 +10,149 @@
 <main class="wrap"><div class="top"><input id="search" class="search" placeholder="Cerca un articolo..."><span class="muted" id="count"></span></div><nav class="filters" id="filters"></nav><section class="grid" id="catalog"></section><div id="empty" class="empty" hidden>Nessun articolo trovato.</div>
 <section class="admin"><h2>Area gestione</h2><p class="muted">Questa versione è una demo: i dati vengono salvati solo in questo browser/dispositivo. Non pubblicarla come pannello privato online senza collegare un database e un'autenticazione sicura.</p><div class="panel"><div class="row"><label class="field">Nome articolo<input id="name" placeholder="Es. Cardigan morbido"></label><label class="field">Prezzo (€)<input id="price" type="number" min="0" step="0.01" placeholder="29.90"></label></div><div class="row"><label class="field">Categoria<select id="category"><option>Abbigliamento</option><option>Calzature</option><option>Borse</option><option>Accessori</option></select></label><label class="field">Taglie<input id="sizes" placeholder="S, M, L oppure taglia unica"></label><label class="field">Colori<input id="colors" placeholder="Beige, nero"></label></div><div class="row"><label class="field">Foto articolo<input id="photo" type="file" accept="image/*"></label><label class="field">Disponibilità<select id="available"><option value="yes">Disponibile</option><option value="no">Esaurito</option></select></label></div><label class="field">Descrizione<textarea id="description" placeholder="Dettagli facoltativi"></textarea></label><div class="row"><button class="btn primary" id="save">Aggiungi articolo</button><button class="btn" id="cancel" hidden>Annulla modifica</button></div><div id="adminList" class="admin-list"></div></div></section></main><footer>© Nova Femme</footer>
 <script>
-const KEY='nova-femme-demo-items-v1',WA='393793715568';let items=JSON.parse(localStorage.getItem(KEY)||'[]'),category='Tutti',editing=null;const $=id=>document.getElementById(id);const cats=['Tutti','Abbigliamento','Calzature','Borse','Accessori'];
-function saveStore(){localStorage.setItem(KEY,JSON.stringify(items));render()}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const SUPABASE_URL='https://yywrnnxfsxcvxkldskcl.supabase.co';
+const SUPABASE_KEY='sb_publishable_VRrrcxJEUEspmxUJ2-vXpA_BEslcLaG';
+const WA='393793715568';
+let items=[],category='Tutti',editing=null;
+const $=id=>document.getElementById(id);
+const cats=['Tutti','Abbigliamento','Calzature','Borse','Accessori'];
+
+async function saveStore(){
+  await loadProducts();
+}
+async function loadProducts(){
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/prodotti?select=*`,{
+    headers:{
+      apikey:SUPABASE_KEY,
+      Authorization:`Bearer ${SUPABASE_KEY}`
+    }
+  });
+  if(!response.ok){
+    alert('Errore nel caricamento degli articoli.');
+    return;
+  }
+  const data=await response.json();
+  items=data.map(x=>({
+    id:x.id,
+    name:x.nome,
+    category:x.categoria,
+    price:x.prezzo,
+    description:x.descrizione||'',
+    sizes:x.scatola||'',
+    colors:x.colore||'',
+    photo:x['url della foto']||'',
+    available:x.aperta!==false
+  }));
+  render();
+}
+
 function render(){ $('filters').innerHTML=cats.map(c=>`<button class="${category===c?'active':''}" data-cat="${c}">${c}</button>`).join('');let q=$('search').value.toLowerCase();let shown=items.filter(x=>(category==='Tutti'||x.category===category)&&[x.name,x.description,x.colors,x.sizes].join(' ').toLowerCase().includes(q));$('catalog').innerHTML=shown.map(x=>`<article class="card"><div class="photo">${x.photo?`<img src="${x.photo}" alt="${esc(x.name)}">`:'Foto articolo'}</div><div class="info"><div class="name">${esc(x.name)}</div><div class="price">€ ${Number(x.price).toFixed(2)}</div><div class="muted">${esc(x.category)}${x.sizes?' · '+esc(x.sizes):''}${x.colors?' · '+esc(x.colors):''}</div><span class="stock ${x.available?'':'out'}">${x.available?'DISPONIBILE':'ESAURITO'}</span>${x.description?`<div class="muted">${esc(x.description)}</div>`:''}<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('Ciao! Vorrei informazioni su: '+x.name)}">Chiedi su WhatsApp</a></div></article>`).join('');$('empty').hidden=shown.length>0;$('count').textContent=shown.length+' articoli';$('adminList').innerHTML=items.map(x=>`<div class="admin-item"><div><b>${esc(x.name)}</b><div class="muted">€ ${Number(x.price).toFixed(2)} · ${x.available?'Disponibile':'Esaurito'}</div></div><div class="row"><button class="btn small" data-toggle="${x.id}">${x.available?'Segna esaurito':'Rendi disponibile'}</button><button class="btn small" data-edit="${x.id}">Modifica</button><button class="btn small" data-delete="${x.id}">Elimina</button></div></div>`).join('')||'<p class="muted">Ancora nessun articolo inserito.</p>'}
 $('filters').addEventListener('click',e=>{if(e.target.dataset.cat){category=e.target.dataset.cat;render()}});$('search').addEventListener('input',render);
 function clearForm(){['name','price','sizes','colors','description'].forEach(id=>$(id).value='');$('photo').value='';$('available').value='yes';editing=null;$('save').textContent='Aggiungi articolo';$('cancel').hidden=true}
 $('cancel').onclick=clearForm;
-$('save').onclick=()=>{let name=$('name').value.trim(),price=Number($('price').value);if(!name||$('price').value===''||price<0){alert('Inserisci almeno nome e prezzo.');return}let file=$('photo').files[0];const finish=photo=>{let old=items.find(x=>x.id===editing);let obj={id:editing||String(Date.now()),name,price,category:$('category').value,sizes:$('sizes').value.trim(),colors:$('colors').value.trim(),description:$('description').value.trim(),available:$('available').value==='yes',photo:photo||old?.photo||''};if(editing)items=items.map(x=>x.id===editing?obj:x);else items.unshift(obj);clearForm();saveStore()};if(file){let r=new FileReader();r.onload=()=>finish(r.result);r.readAsDataURL(file)}else finish('')};
-$('adminList').addEventListener('click',e=>{let id=e.target.dataset.toggle||e.target.dataset.delete||e.target.dataset.edit;if(!id)return;let x=items.find(v=>v.id===id);if(e.target.dataset.toggle){x.available=!x.available;saveStore()}else if(e.target.dataset.delete){if(confirm('Eliminare questo articolo?')){items=items.filter(v=>v.id!==id);saveStore()}}else{editing=id;$('name').value=x.name;$('price').value=x.price;$('category').value=x.category;$('sizes').value=x.sizes;$('colors').value=x.colors;$('description').value=x.description;$('available').value=x.available?'yes':'no';$('save').textContent='Salva modifiche';$('cancel').hidden=false;window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}});render();
+$('save').onclick=async()=>{
+let name=$('name').value.trim();
+let price=Number($('price').value);
+if(!name||$('price').value===''||price<0){
+alert('Inserisci almeno nome e prezzo.');
+return;
+}
+let file=$('photo').files[0];
+const finish=async(photo)=>{
+let old=items.find(x=>x.id===editing);
+let obj={
+nome:name,
+categoria:$('category').value,
+prezzo:price,
+descrizione:$('description').value.trim(),
+scatola:$('sizes').value.trim(),
+colore:$('colors').value.trim(),
+'url della foto':photo||old?.photo||'',
+aperta:$('available').value==='yes'
+};
+try{
+let url=SUPABASE_URL+'/rest/v1/prodotti';
+let response;
+if(editing){
+response=await fetch(url+'?id=eq.'+encodeURIComponent(editing),{
+method:'PATCH',
+headers:{
+apikey:SUPABASE_KEY,
+Authorization:'Bearer '+SUPABASE_KEY,
+'Content-Type':'application/json',
+Prefer:'return=minimal'
+},
+body:JSON.stringify(obj)
+});
+}else{
+response=await fetch(url,{
+method:'POST',
+headers:{
+apikey:SUPABASE_KEY,
+Authorization:'Bearer '+SUPABASE_KEY,
+'Content-Type':'application/json',
+Prefer:'return=minimal'
+},
+body:JSON.stringify(obj)
+});
+}
+if(!response.ok){
+alert('Errore nel salvataggio. Controlliamo il database.');
+return;
+}
+clearForm();
+await loadProducts();
+alert('Articolo salvato!');
+}catch(e){
+alert('Errore di connessione.');
+}
+};
+if(file){
+let r=new FileReader();
+r.onload=()=>finish(r.result);
+r.readAsDataURL(file);
+}else{
+finish('');
+}
+};
+$('adminList').addEventListener('click',async e=>{
+let id=e.target.dataset.toggle||e.target.dataset.delete||e.target.dataset.edit;
+if(!id)return;
+let x=items.find(v=>String(v.id)===String(id));
+if(!x)return;
+
+if(e.target.dataset.toggle||e.target.dataset.delete){
+if(e.target.dataset.delete&&!confirm('Eliminare questo articolo?'))return;
+let deleting=!!e.target.dataset.delete;
+let url=SUPABASE_URL+'/rest/v1/prodotti?id=eq.'+encodeURIComponent(id);
+let response=await fetch(url,{
+method:deleting?'DELETE':'PATCH',
+headers:{
+apikey:SUPABASE_KEY,
+Authorization:'Bearer '+SUPABASE_KEY,
+'Content-Type':'application/json',
+Prefer:'return=minimal'
+},
+body:deleting?undefined:JSON.stringify({aperta:!x.available})
+});
+if(!response.ok){
+alert('Operazione non riuscita.');
+return;
+}
+await loadProducts();
+}else{
+editing=id;
+$('name').value=x.name;
+$('price').value=x.price;
+$('category').value=x.category;
+$('sizes').value=x.sizes;
+$('colors').value=x.colors;
+$('description').value=x.description;
+$('available').value=x.available?'yes':'no';
+$('save').textContent='Salva modifiche';
+$('cancel').hidden=false;
+window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+});
+loadProducts();
 </script></body></html>
